@@ -287,7 +287,11 @@ const makeStyles = (theme: AppTheme) =>
     },
     sceltaTestoSelezionato: { color: theme.secondary, fontFamily: GraphitFonts.GraphitBold },
     scala: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    // Cinque per riga (16% + gap): due righe ordinate 1-5 e 6-10; con testo
+    // grande e zoom minWidth li manda a capo senza tagliarli.
     voto: {
+      flexGrow: 1,
+      flexBasis: '16%',
       minWidth: 44,
       minHeight: 44,
       paddingHorizontal: 6,
