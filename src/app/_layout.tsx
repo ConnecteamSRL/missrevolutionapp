@@ -175,6 +175,8 @@ const AppEntryPoint: React.FC = () => {
       {/* Anche senza abbonamento: la chat per rinnovare, il profilo con la privacy. */}
       <Stack.Protected guard={isLoggedIn && consensiOk}>
         <Stack.Screen name="profile" />
+        <Stack.Screen name="documenti" />
+        <Stack.Screen name="anamnesi" />
         <Stack.Screen name="(chat)/chat" />
         <Stack.Screen name="document-viewer" options={{ presentation: 'modal' }} />
       </Stack.Protected>

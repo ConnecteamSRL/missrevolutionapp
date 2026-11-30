@@ -34,6 +34,19 @@
       "ios": {
         "image": "macos-sequoia-15.6-xcode-26.2"
       }
+    },
+    "simulatore-produzione": {
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "production"
+      },
+      "android": {
+        "buildType": "apk"
+      },
+      "ios": {
+        "simulator": true,
+        "image": "macos-sequoia-15.6-xcode-26.2"
+      }
     }
   },
   "submit": {

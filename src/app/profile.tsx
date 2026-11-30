@@ -17,6 +17,7 @@ import { useAppUserProfile } from '@/src/hooks/core/useAppUserProfile';
 import { MaterialIcons } from '@expo/vector-icons';
 import MembershipsSection from '@components/core/MembershipsSection';
 import PrivacySection from '@components/core/PrivacySection';
+import AreaPersonaleSection from '@components/core/AreaPersonaleSection';
 import { logout } from '@/src/hooks/auth/useLogout';
 import { useLayoutStretto } from '@/src/hooks/core/useLayoutStretto';
 
@@ -117,6 +118,8 @@ export default function Profile() {
         </View>
 
         <MembershipsSection />
+
+        <AreaPersonaleSection />
 
         <PrivacySection />
 
