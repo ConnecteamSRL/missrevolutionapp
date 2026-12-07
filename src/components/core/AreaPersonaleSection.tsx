@@ -7,15 +7,16 @@ import { useTheme } from '@/src/contexts/ThemeContext';
 import { useUser } from '@/src/contexts/UserContext';
 import { useMieiDocumenti } from '@/src/hooks/core/useMieiDocumenti';
 import { useRefreshOnFocus } from '@/src/hooks/core/useRefreshOnFocus';
-import { useMiaAnamnesi } from '@/src/hooks/core/useMiaAnamnesi';
+import { useRefreshOnForeground } from '@/src/hooks/core/useRefreshOnForeground';
 import { AppTheme } from '@mr-types/theme.types';
 
 /**
- * Profilo → Documenti e anamnesi: i documenti da firmare e firmati, e
- * l'anamnesi che si compila dopo aver firmato il consenso. Solo per i clienti,
- * aperta anche senza abbonamento (come il resto del Profilo). Numero dei
- * documenti da firmare e stato dell'anamnesi stanno anche nelle etichette per
- * i lettori di schermo.
+ * Profilo → Documenti: una riga verso i documenti da firmare e firmati, con il
+ * numero di quelli da firmare. L'anamnesi non si compila nell'app: le domande
+ * si rispondono nel percorso web che arriva per mail e le risposte stanno nel
+ * documento firmato. Solo per i clienti, aperta anche senza abbonamento (come
+ * il resto del Profilo). Il numero dei documenti da firmare sta anche
+ * nell'etichetta per i lettori di schermo.
  */
 export default function AreaPersonaleSection() {
   const theme = useTheme();
@@ -24,23 +25,11 @@ export default function AreaPersonaleSection() {
   const { me } = useUser();
   const isClient = me?.role === 'client';
   const { data, refresh } = useMieiDocumenti(isClient);
-  const { data: anamnesi, refresh: refreshAnamnesi } = useMiaAnamnesi(isClient);
 
-  useRefreshOnFocus(() => {
-    refresh();
-    refreshAnamnesi();
-  });
+  useRefreshOnFocus(refresh);
+  useRefreshOnForeground(refresh);
 
   if (!isClient) return null;
-
-  const statoAnamnesi = !anamnesi
-    ? 'La tua anamnesi'
-    : !anamnesi.consenso
-      ? 'Si compila dopo aver firmato il consenso'
-      : anamnesi.anamnesi?.updated_by_client_at
-        ? 'Compilata, puoi aggiornarla'
-        : 'Da compilare';
-  const anamnesiDaCompilare = !!anamnesi?.consenso && !anamnesi.anamnesi?.updated_by_client_at;
 
   const daFirmare = data.filter((d) => d.stato === 'da_firmare').length;
   const suggerimento =
@@ -52,78 +41,49 @@ export default function AreaPersonaleSection() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.sectionTitle}>Documenti e anamnesi</Text>
+      <Text style={styles.sectionTitle} accessibilityRole="header">
+        Documenti
+      </Text>
 
-      <View style={styles.list}>
-        <TouchableOpacity
-          style={styles.row}
-          onPress={() => router.push('/documenti')}
-          activeOpacity={0.8}
-          accessibilityRole="button"
-          accessibilityLabel={`I miei documenti, ${suggerimento.toLowerCase()}`}
-        >
-          <MaterialIcons
-            name="folder-shared"
-            size={22}
-            color={theme.secondary}
+      <TouchableOpacity
+        style={styles.row}
+        onPress={() => router.push('/documenti')}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={`I miei documenti, ${suggerimento.toLowerCase()}`}
+      >
+        <MaterialIcons
+          name="folder-shared"
+          size={22}
+          color={theme.secondary}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        />
+        <View style={styles.rowTexts}>
+          <Text style={styles.rowLabel}>I miei documenti</Text>
+          <Text style={[styles.rowHint, daFirmare > 0 && styles.rowHintEvidenza]}>
+            {suggerimento}
+          </Text>
+        </View>
+        {daFirmare > 0 && (
+          <View
+            style={styles.contatore}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
-          />
-          <View style={styles.rowTexts}>
-            <Text style={styles.rowLabel}>I miei documenti</Text>
-            <Text style={[styles.rowHint, daFirmare > 0 && styles.rowHintEvidenza]}>
-              {suggerimento}
+          >
+            <Text style={styles.contatoreTesto} maxFontSizeMultiplier={1.3}>
+              {daFirmare}
             </Text>
           </View>
-          {daFirmare > 0 && (
-            <View
-              style={styles.contatore}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              <Text style={styles.contatoreTesto} maxFontSizeMultiplier={1.3}>
-                {daFirmare}
-              </Text>
-            </View>
-          )}
-          <MaterialIcons
-            name="chevron-right"
-            size={22}
-            color={colors.textMuted}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          />
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.row}
-          onPress={() => router.push('/anamnesi')}
-          activeOpacity={0.8}
-          accessibilityRole="button"
-          accessibilityLabel={`Anamnesi, ${statoAnamnesi.toLowerCase()}`}
-        >
-          <MaterialIcons
-            name="medical-information"
-            size={22}
-            color={theme.secondary}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          />
-          <View style={styles.rowTexts}>
-            <Text style={styles.rowLabel}>Anamnesi</Text>
-            <Text style={[styles.rowHint, anamnesiDaCompilare && styles.rowHintEvidenza]}>
-              {statoAnamnesi}
-            </Text>
-          </View>
-          <MaterialIcons
-            name="chevron-right"
-            size={22}
-            color={colors.textMuted}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          />
-        </TouchableOpacity>
-      </View>
+        )}
+        <MaterialIcons
+          name="chevron-right"
+          size={22}
+          color={colors.textMuted}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        />
+      </TouchableOpacity>
     </View>
   );
 }
@@ -144,9 +104,6 @@ const makeStyles = (theme: AppTheme) =>
       fontFamily: GraphitFonts.GraphitMedium,
       marginTop: 4,
       marginLeft: 6,
-    },
-    list: {
-      gap: 10,
     },
     row: {
       flexDirection: 'row',

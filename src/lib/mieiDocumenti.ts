@@ -23,6 +23,17 @@ export type MioDocumento = Omit<Riga, 'stato' | 'canale'> & {
   canale: 'docuseal' | 'carta';
 };
 
+/**
+ * Percorso «Consenso e anamnesi»: chi ha il percorso acceso e non ha ancora
+ * firmato il consenso riceve da miei_documenti() una riga «da firmare» con
+ * id = id della persona (non un documento: il documento nasce nel percorso
+ * web). «Firma» su quella riga fa mandare da miei-documenti la mail con il
+ * link del percorso, dove si risponde alle domande e si firma.
+ */
+export function rigaDelPercorso(documento: MioDocumento, idUtente: string | null): boolean {
+  return !!idUtente && documento.id.toLowerCase() === idUtente.toLowerCase();
+}
+
 export async function leggiMieiDocumenti(): Promise<MioDocumento[]> {
   const { data, error } = await supabase.rpc('miei_documenti');
   if (error) throw error;
@@ -41,7 +52,10 @@ async function erroreDellaFunzione(error: unknown): Promise<string | null> {
   return typeof body?.errore === 'string' ? body.errore : null;
 }
 
-/** Fa rimandare da DocuSeal la mail con il link per firmare. */
+/**
+ * Fa rimandare da DocuSeal la mail con il link per firmare; per la riga del
+ * percorso, la mail con il link del percorso.
+ */
 export async function rimandaMail(documentoId: string): Promise<EsitoRinvio> {
   const { error } = await supabase.functions.invoke('miei-documenti', {
     body: { azione: 'rinvia', documento_id: documentoId },
@@ -54,6 +68,8 @@ export async function rimandaMail(documentoId: string): Promise<EsitoRinvio> {
     case 'gia_completato':
       return { esito: 'gia_firmato' };
     case 'stato_non_ammesso':
+    // Il documento (o il percorso) non c'e' piu' per chi chiama.
+    case 'documento_non_trovato':
       return { esito: 'non_piu_firmabile' };
     default:
       throw error;

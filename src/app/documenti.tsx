@@ -17,8 +17,16 @@ import { useTheme } from '@/src/contexts/ThemeContext';
 import { AppTheme } from '@mr-types/theme.types';
 import { useMieiDocumenti } from '@/src/hooks/core/useMieiDocumenti';
 import { useRefreshOnFocus } from '@/src/hooks/core/useRefreshOnFocus';
+import { useRefreshOnForeground } from '@/src/hooks/core/useRefreshOnForeground';
 import { useLayoutStretto } from '@/src/hooks/core/useLayoutStretto';
-import { MioDocumento, rimandaMail, scaricaDocumento } from '@/src/lib/mieiDocumenti';
+import { useAuthStore } from '@/src/store/authStore';
+import {
+  EsitoRinvio,
+  MioDocumento,
+  rigaDelPercorso,
+  rimandaMail,
+  scaricaDocumento,
+} from '@/src/lib/mieiDocumenti';
 
 const ERRORE_CONNESSIONE = 'Controlla la connessione e riprova.';
 
@@ -42,6 +50,12 @@ const ETICHETTA_STATO: Record<MioDocumento['stato'], string> = {
  * quelli firmati. «Firma» rimanda la mail di DocuSeal con il link; la firma
  * avviene li', non nell'app. I firmati si scaricano in PDF.
  *
+ * Il consenso dell'anamnesi, con il percorso «Consenso e anamnesi» acceso, e'
+ * una riga a parte (rigaDelPercorso): «Firma» manda la mail con il link del
+ * percorso web, dove si risponde alle domande dell'anamnesi e si firma un solo
+ * documento con consenso e risposte. Nell'app l'anamnesi non si compila; il
+ * PDF firmato, con le risposte, si scarica da qui.
+ *
  * Accessibilita': niente animazioni, niente altezze fisse sui riquadri con
  * testo, tutto in uno scroll con flexGrow; con layout stretto (testo grande o
  * zoom) le icone decorative spariscono e i titoli vanno a capo interi.
@@ -53,16 +67,53 @@ export default function DocumentiScreen() {
   const stretto = useLayoutStretto();
   const { data, loading, refreshing, error, refetch, refresh } = useMieiDocumenti();
   const [inCorso, setInCorso] = useState<string | null>(null);
+  const idUtente = useAuthStore((s) => s.session?.user?.id ?? null);
 
   useRefreshOnFocus(refresh);
+  // Dopo la firma nel browser si torna qui: la lista va riletta.
+  useRefreshOnForeground(refresh);
 
   const daFirmare = data.filter((d) => d.stato !== 'firmato');
   const firmati = data.filter((d) => d.stato === 'firmato');
+
+  // Riga del percorso: la mail porta al percorso web (domande e firma), non a
+  // un documento di DocuSeal; l'indirizzo non arriva dal server.
+  const esitoPercorso = (esito: EsitoRinvio['esito']) => {
+    switch (esito) {
+      case 'inviata':
+        Alert.alert(
+          'Ti abbiamo mandato la mail',
+          'Controlla la posta, anche nella cartella spam. Apri la mail e tocca il link: rispondi alle domande dell’anamnesi e firmi il consenso, in pochi minuti.',
+        );
+        break;
+      case 'appena_inviata':
+        Alert.alert(
+          'Mail già inviata',
+          'Ti abbiamo appena mandato la mail con il link. Controlla la posta, anche nella cartella spam. Se non arriva, riprova tra un minuto.',
+        );
+        break;
+      case 'gia_firmato':
+        Alert.alert('Consenso già firmato', 'Lo trovi tra i documenti firmati.');
+        refresh();
+        break;
+      case 'non_piu_firmabile':
+        Alert.alert(
+          'Non riusciamo a mandarti la mail',
+          'Scrivi alla tua palestra: ti aiuterà a rispondere alle domande e a firmare il consenso.',
+        );
+        refresh();
+        break;
+    }
+  };
 
   const firma = async (documento: MioDocumento) => {
     setInCorso(documento.id);
     try {
       const { esito } = await rimandaMail(documento.id);
+      if (rigaDelPercorso(documento, idUtente)) {
+        esitoPercorso(esito);
+        return;
+      }
       const indirizzo = documento.email_destinatario
         ? `all’indirizzo ${documento.email_destinatario}`
         : 'al tuo indirizzo email';
@@ -120,6 +171,7 @@ export default function DocumentiScreen() {
     const scade = dataEstesa(documento.scade_il);
     const firmato = dataEstesa(documento.firmato_il);
     const titolo = documento.titolo || 'Documento';
+    const percorso = rigaDelPercorso(documento, idUtente);
 
     let dettaglio: string | null = null;
     if (documento.stato === 'firmato' && firmato) {
@@ -166,7 +218,9 @@ export default function DocumentiScreen() {
         {documento.stato === 'da_firmare' && (
           <>
             <Text style={styles.spiegazione}>
-              Tocca «Firma»: ti mandiamo una mail con il link per leggere e firmare il documento.
+              {percorso
+                ? 'Tocca «Firma»: ti mandiamo una mail con un link. Dal link rispondi alle domande dell’anamnesi e firmi il consenso, in pochi minuti, anche dal telefono.'
+                : 'Tocca «Firma»: ti mandiamo una mail con il link per leggere e firmare il documento.'}
             </Text>
             <TouchableOpacity
               style={[styles.bottone, occupato && styles.bottoneOccupato]}
@@ -175,7 +229,11 @@ export default function DocumentiScreen() {
               activeOpacity={0.85}
               accessibilityRole="button"
               accessibilityLabel={`Firma ${titolo}`}
-              accessibilityHint="Ti mandiamo una mail con il link per firmare"
+              accessibilityHint={
+                percorso
+                  ? 'Ti mandiamo una mail con il link per rispondere alle domande e firmare'
+                  : 'Ti mandiamo una mail con il link per firmare'
+              }
               accessibilityState={{ busy: occupato, disabled: inCorso !== null }}
             >
               {occupato ? (

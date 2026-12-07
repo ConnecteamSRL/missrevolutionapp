@@ -2,7 +2,7 @@
   "expo": {
     "name": "Miss Revolution",
     "slug": "miss-revolution",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "missrevolution",
@@ -22,7 +22,7 @@
         "UIBackgroundModes": ["remote-notification"],
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "37"
+      "buildNumber": "38"
     },
     "android": {
       "adaptiveIcon": {
@@ -34,7 +34,7 @@
       "package": "com.automatiko.missrevolution",
       "allowBackup": false,
       "permissions": ["android.permission.CAMERA"],
-      "versionCode": 20
+      "versionCode": 21
     },
     "plugins": [
       "expo-router",
