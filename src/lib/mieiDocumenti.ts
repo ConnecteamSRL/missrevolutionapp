@@ -26,14 +26,10 @@ export type MioDocumento = Omit<Riga, 'stato' | 'canale'> & {
 /**
  * Percorso «Consenso e anamnesi»: chi ha il percorso acceso e non ha ancora
  * firmato il consenso riceve da miei_documenti() una riga «da firmare» con
- * id = id della persona (non un documento: il documento nasce nel percorso
- * web). «Firma» su quella riga fa mandare da miei-documenti la mail con il
- * link del percorso, dove si risponde alle domande e si firma.
+ * id = id della persona (il documento nasce nel percorso web). Nell'app e' una
+ * riga come le altre: «Firma» chiede a miei-documenti la mail, che per questa
+ * riga porta il link del percorso, dove si risponde alle domande e si firma.
  */
-export function rigaDelPercorso(documento: MioDocumento, idUtente: string | null): boolean {
-  return !!idUtente && documento.id.toLowerCase() === idUtente.toLowerCase();
-}
-
 export async function leggiMieiDocumenti(): Promise<MioDocumento[]> {
   const { data, error } = await supabase.rpc('miei_documenti');
   if (error) throw error;
