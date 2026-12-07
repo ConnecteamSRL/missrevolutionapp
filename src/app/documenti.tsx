@@ -17,6 +17,7 @@ import { useTheme } from '@/src/contexts/ThemeContext';
 import { AppTheme } from '@mr-types/theme.types';
 import { useMieiDocumenti } from '@/src/hooks/core/useMieiDocumenti';
 import { useRefreshOnFocus } from '@/src/hooks/core/useRefreshOnFocus';
+import { useRefreshOnForeground } from '@/src/hooks/core/useRefreshOnForeground';
 import { useLayoutStretto } from '@/src/hooks/core/useLayoutStretto';
 import { useAuthStore } from '@/src/store/authStore';
 import {
@@ -69,6 +70,8 @@ export default function DocumentiScreen() {
   const idUtente = useAuthStore((s) => s.session?.user?.id ?? null);
 
   useRefreshOnFocus(refresh);
+  // Dopo la firma nel browser si torna qui: la lista va riletta.
+  useRefreshOnForeground(refresh);
 
   const daFirmare = data.filter((d) => d.stato !== 'firmato');
   const firmati = data.filter((d) => d.stato === 'firmato');
